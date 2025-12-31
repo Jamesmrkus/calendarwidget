@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UK Calendar Widget</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', sans-serif;
+            background: #f5f5f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            color: #000;
+        }
+
+        .calendar-container {
+            background: #ffffff;
+            border-radius: 16px;
+            padding: 40px;
+            max-width: 380px;
+            width: 100%;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .header {
+            text-align: right;
+            margin-bottom: 30px;
+        }
+
+        .day-name {
+            font-size: 13px;
+            font-weight: 500;
+            color: #666;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+
+        .date-number {
+            font-size: 80px;
+            font-weight: 300;
+            color: #000;
+            line-height: 1;
+            margin-bottom: 4px;
+        }
+
+        .month-year {
+            font-size: 14px;
+            color: #666;
+            font-weight: 400;
+        }
+
+        .time-display {
+            text-align: right;
+            font-size: 32px;
+            font-weight: 300;
+            color: #000;
+            margin-bottom: 40px;
+            letter-spacing: 1px;
+        }
+
+        .calendar-grid {
+            margin-top: 20px;
+        }
+
+        .weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 4px;
+            margin-bottom: 8px;
+        }
+
+        .weekday {
+            text-align: center;
+            font-size: 11px;
+            font-weight: 500;
+            color: #999;
+            padding: 8px 4px;
+        }
+
+        .days {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 4px;
+        }
+
+        .day {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            color: #666;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+            background: #f8f8f8;
+        }
+
+        .day.today {
+            background: #4a9eff;
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .day.other-month {
+            color: #ccc;
+            background: transparent;
+        }
+
+        .day.current-month {
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="calendar-container">
+        <div class="header">
+            <div class="day-name" id="dayName">WEDNESDAY</div>
+            <div class="date-number" id="dateNumber">31</div>
+            <div class="month-year" id="monthYear">December 2025</div>
+        </div>
+
+        <div class="time-display" id="timeDisplay">12:28:37</div>
+
+        <div class="calendar-grid">
+            <div class="weekdays">
+                <div class="weekday">M</div>
+                <div class="weekday">T</div>
+                <div class="weekday">W</div>
+                <div class="weekday">T</div>
+                <div class="weekday">F</div>
+                <div class="weekday">S</div>
+                <div class="weekday">S</div>
+            </div>
+            <div class="days" id="calendarDays"></div>
+        </div>
+    </div>
+
+    <script>
+        function updateCalendar() {
+            const now = new Date();
+            const options = { timeZone: 'Europe/London' };
+            
+            const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+            const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 
+                              'July', 'August', 'September', 'October', 'November', 'December'];
+            
+            const ukDate = new Date(now.toLocaleString('en-US', options));
+            
+            document.getElementById('dayName').textContent = dayNames[ukDate.getDay()].toUpperCase();
+            document.getElementById('dateNumber').textContent = ukDate.getDate();
+            document.getElementById('monthYear').textContent = `${monthNames[ukDate.getMonth()]} ${ukDate.getFullYear()}`;
+            
+            const timeString = now.toLocaleTimeString('en-GB', { 
+                ...options, 
+                hour: '2-digit', 
+                minute: '2-digit', 
+                second: '2-digit',
+                hour12: false
+            });
+            document.getElementById('timeDisplay').textContent = timeString;
+            
+            updateMiniCalendar(ukDate);
+        }
+
+        function updateMiniCalendar(date) {
+            const year = date.getFullYear();
+            const month = date.getMonth();
+            const today = date.getDate();
+            
+            const firstDay = new Date(year, month, 1);
+            const lastDay = new Date(year, month + 1, 0);
+            const prevLastDay = new Date(year, month, 0);
+            
+            const firstDayOfWeek = firstDay.getDay() === 0 ? 6 : firstDay.getDay() - 1;
+            const lastDate = lastDay.getDate();
+            const prevLastDate = prevLastDay.getDate();
+            
+            const daysContainer = document.getElementById('calendarDays');
+            daysContainer.innerHTML = '';
+            
+            for (let i = firstDayOfWeek; i > 0; i--) {
+                const day = document.createElement('div');
+                day.className = 'day other-month';
+                day.textContent = prevLastDate - i + 1;
+                daysContainer.appendChild(day);
+            }
+            
+            for (let i = 1; i <= lastDate; i++) {
+                const day = document.createElement('div');
+                day.className = 'day current-month';
+                if (i === today) {
+                    day.classList.add('today');
+                }
+                day.textContent = i;
+                daysContainer.appendChild(day);
+            }
+            
+            const totalCells = daysContainer.children.length;
+            const remainingCells = 42 - totalCells;
+            for (let i = 1; i <= remainingCells; i++) {
+                const day = document.createElement('div');
+                day.className = 'day other-month';
+                day.textContent = i;
+                daysContainer.appendChild(day);
+            }
+        }
+
+        updateCalendar();
+        setInterval(updateCalendar, 1000);
+    </script>
+</body>
+</html>
